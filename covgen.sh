@@ -2,18 +2,12 @@
 
 set -ex
 
-# Check if .gcno files exist in src directory
-if ! find ./src -name "*.gcno" | grep -q .; then
-    echo "Warning: No .gcno files found in src directory. Skipping coverage generation."
-    echo "Note: To generate coverage data, compile with coverage flags (e.g., --coverage or -fprofile-arcs -ftest-coverage)"
-    exit 0
-fi
-
 mkdir -p ./coverage
-lcov -c -d ./src -o coverage/lcov.info.all
-lcov -r coverage/lcov.info.all '*/include/*' -o coverage/lcov.info.all
-
-# Replace impl/ with actual source directory in the report
+# impl is the symbolic link that the build points at the directory it
+# compiles. lcov does not follow it, so capture from that directory. The
+# data names the sources by their impl/ paths, so -b . with --no-external
+# keeps only the files in this repository.
 srcdir=$(readlink ./impl | tr -d '\n')
+lcov -c -d "./${srcdir}" -b . --no-external -o coverage/lcov.info.all
 sed "s|impl/|${srcdir}|" coverage/lcov.info.all > coverage/lcov.info
 # genhtml -o coverage/html coverage/lcov.info
